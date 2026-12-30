@@ -1,0 +1,309 @@
+.my-activities-page {
+  max-width: 1200px;
+  margin: 30px auto;
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 30px;
+}
+
+@media (max-width: 900px) {
+  .my-activities-page {
+    grid-template-columns: 1fr;
+  }
+}
+
+.user-sidebar {
+  background: linear-gradient(145deg, #eef3f2 0%, var(--primary-green) 100%);
+  border-radius: 20px;
+  padding: 30px 20px;
+  color: white;
+  text-align: center;
+  height: fit-content;
+}
+
+.user-sidebar .avatar-wrap {
+  display: inline-block;
+  margin-bottom: 15px;
+}
+
+.user-sidebar .avatar {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  border: 4px solid rgba(255, 255, 255, 0.3);
+  box-sizing: border-box;
+}
+
+.user-sidebar .avatar--img {
+  display: block;
+  object-fit: cover;
+}
+
+.user-sidebar .avatar--blank {
+  background-color: rgba(255, 255, 255, 0.92);
+}
+
+.user-sidebar .username {
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+
+.user-sidebar .user-bio {
+  font-size: 13px;
+  opacity: 0.9;
+  margin-bottom: 20px;
+}
+
+.user-sidebar .user-stats {
+  display: flex;
+  justify-content: center;
+  gap: 25px;
+  padding: 15px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  margin-bottom: 20px;
+}
+
+.user-sidebar .stat-item {
+  text-align: center;
+}
+
+.user-sidebar .stat-value {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.user-sidebar .stat-label {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.sidebar-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sidebar-actions .btn {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.sidebar-actions .btn-profile {
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+}
+
+.sidebar-actions .btn-profile:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.sidebar-actions .btn-edit {
+  background: white;
+  color: var(--primary-green);
+}
+
+.sidebar-actions .btn-edit:hover {
+  background: #f0f0f0;
+}
+
+.sidebar-actions .btn-create {
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--primary-green);
+  font-weight: 500;
+}
+
+.sidebar-actions .btn-create:hover {
+  background: white;
+}
+
+.activities-main {
+  background: var(--card-bg-color);
+  border-radius: 15px;
+  padding: 25px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.activities-tabs {
+  display: flex;
+  gap: 0;
+  margin-bottom: 25px;
+  border-bottom: 2px solid var(--border-color);
+}
+
+.tab-btn {
+  padding: 15px 30px;
+  background: none;
+  border: none;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-light);
+  cursor: pointer;
+  position: relative;
+  transition: all 0.3s ease;
+}
+
+.tab-btn:hover {
+  color: var(--primary-green);
+}
+
+.tab-btn.active {
+  color: var(--primary-green);
+}
+
+.tab-btn.active::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--primary-green);
+  border-radius: 2px 2px 0 0;
+}
+
+.tab-btn i {
+  margin-right: 8px;
+}
+
+.my-act .activities-list {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.my-act .activity-card {
+  display: flex;
+  align-items: center;
+  padding: 20px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  transition: all 0.3s ease;
+}
+
+.my-act .activity-card:hover {
+  border-color: var(--primary-green);
+  box-shadow: 0 4px 12px rgba(84, 150, 136, 0.1);
+}
+
+.my-act .activity-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 20px;
+  flex-shrink: 0;
+}
+
+.my-act .activity-icon i {
+  font-size: 24px;
+  color: var(--primary-green);
+}
+
+.my-act .activity-content {
+  flex: 1;
+}
+
+.my-act .activity-title {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-dark);
+  margin-bottom: 8px;
+}
+
+.my-act .activity-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.my-act .activity-meta span {
+  font-size: 13px;
+  color: var(--text-light);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.my-act .activity-meta span i {
+  color: var(--primary-green);
+}
+
+.my-act .activity-actions {
+  display: flex;
+  gap: 10px;
+  margin-left: 15px;
+}
+
+.my-act .activity-actions .btn-action {
+  padding: 8px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: white;
+  color: var(--text-dark);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-decoration: none;
+}
+
+.my-act .activity-actions .btn-action:hover {
+  border-color: var(--primary-green);
+  color: var(--primary-green);
+}
+
+.my-act .activity-actions .btn-action.btn-primary {
+  background: var(--primary-green);
+  color: white;
+  border-color: var(--primary-green);
+}
+
+.my-act .activity-actions .btn-action.btn-primary:hover {
+  background: #4a8578;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-light);
+}
+
+.empty-state i {
+  font-size: 60px;
+  margin-bottom: 20px;
+  color: #ddd;
+}
+
+.empty-state h3 {
+  font-size: 18px;
+  margin-bottom: 10px;
+  color: var(--text-dark);
+}
+
+.empty-state p {
+  margin-bottom: 20px;
+}
+
+.loading-state {
+  text-align: center;
+  padding: 60px 20px;
+}
+
+.loading-state i {
+  font-size: 40px;
+  color: var(--primary-green);
+  margin-bottom: 15px;
+}
