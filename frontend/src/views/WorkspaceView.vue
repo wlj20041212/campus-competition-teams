@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from "vue";
 import { api } from "../api.js";
 import { slotLabel, today } from "../catalog.js";
 import { currentUser } from "../session.js";
+import TeamAnalysis from "../components/TeamAnalysis.vue";
 
 const props = defineProps({ id: { type: String, required: true } });
 const states = [
@@ -114,6 +115,7 @@ async function send() {
         </div>
       </section>
       <p v-if="board.hidden" class="notice">招募已下架，备赛空间暂时只读。</p>
+      <TeamAnalysis :id="id" :refresh-key="revision" />
 
       <div class="ws-row ws-tools">
         <h2>任务看板</h2>

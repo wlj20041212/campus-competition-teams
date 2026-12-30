@@ -473,7 +473,7 @@ class CompetitionService {
                 team.deadline(), team.description(), team.slots(), roles, team.closed(), team.hidden());
     }
 
-    private List<Application> applications(long teamId) {
+    List<Application> applications(long teamId) {
         return db.sql(APPLICATION_SELECT + " WHERE a.team_id = ? ORDER BY a.id").param(teamId)
                 .query((row, i) -> readApplication(row)).list();
     }

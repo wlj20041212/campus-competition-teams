@@ -48,6 +48,14 @@ java -jar backend/target/competition-teams-1.0.0.jar --server.port=8092 '--sprin
 
 接口回归和算法验证的运行方法见 [测试说明](tests/README.md)。
 
+## AI 备赛分析
+
+队长和已录取成员可以从队伍详情或备赛空间生成分析。平台根据岗位匹配结果、共同空闲时段及任务期限计算指标。模型只收到匿名统计和行动主题，用于补充具体做法。模型不可用时展示规则分析和原因。
+
+本地使用 Qwen2.5-1.5B-Instruct，运行 `启动本地模型.cmd` 后刷新页面。服务监听本机 11434 端口，模型文件及运行程序位于 `backend/data/local-ai`，独立于源码包。也可在兼容 OpenAI 接口的本地服务加载模型，设置 `CAMPUS_AI_LOCAL_MODEL` 为本地模型名。
+
+艾格妮丝使用 `agnes-3.0-flash`，用户主动选择后才发送汇总统计。本机默认使用 Classmate 代理。设置服务端环境变量 `CAMPUS_AI_AGNES_KEY` 后直接连接官方接口。Render 试用配置默认只启用规则分析。如果需要在线模型，在 Render 设置 `CAMPUS_AI_AGNES_ENABLED=true` 和独立的 `CAMPUS_AI_AGNES_KEY`。密钥只放在服务端环境变量。
+
 ## 注册与账号找回
 
 1. 用管理员账号登录，在「管理后台」输入计划注册的账号，生成校园邀请码。邀请码绑定账号，48 小时内有效，只能成功使用一次。

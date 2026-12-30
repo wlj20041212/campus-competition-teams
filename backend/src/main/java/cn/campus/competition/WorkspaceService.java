@@ -42,7 +42,7 @@ class WorkspaceService {
     }
 
     // Share the recruitment row lock with admission, departure and moderation operations.
-    private Detail authorize(long id, String actor, boolean writing) {
+    Detail authorize(long id, String actor, boolean writing) {
         if (writing) {
             db.sql("SELECT id FROM recruitment WHERE id=? FOR UPDATE").param(id).query(Long.class).optional()
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "找不到该队伍"));
@@ -75,10 +75,14 @@ class WorkspaceService {
         return snapshot(authorize(id, actor, false));
     }
 
+    List<Task> tasks(long id) {
+        return db.sql(TASK_SQL + " ORDER BY t.due_date, t.id").param(id)
+                .query(WorkspaceService::task).list();
+    }
+
     private Board snapshot(Detail detail) {
         Team team = detail.team();
-        List<Task> tasks = db.sql(TASK_SQL + " ORDER BY t.due_date, t.id").param(team.id())
-                .query(WorkspaceService::task).list();
+        List<Task> tasks = tasks(team.id());
         List<Entry> feed = db.sql("""
                 SELECT f.*, p.display_name FROM preparation_feed f JOIN member_profile p ON p.username=f.author
                 WHERE f.team_id=? ORDER BY f.id DESC LIMIT 50

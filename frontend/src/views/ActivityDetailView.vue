@@ -4,6 +4,7 @@ import { useRoute } from "vue-router";
 import { api } from "../api.js";
 import { coverForCategory, slotLabel, statusLabels, teamStatus } from "../catalog.js";
 import { currentUser } from "../session.js";
+import TeamAnalysis from "../components/TeamAnalysis.vue";
 
 const props = defineProps({ id: { type: String, required: true } });
 const route = useRoute();
@@ -190,6 +191,7 @@ function closeRecruitment() {
             <strong>{{ role.filled }} / {{ role.seats }} 人</strong>
           </div>
         </section>
+        <TeamAnalysis v-if="isOwner || myStatus === 'APPROVED'" :id="id" :refresh-key="requestVersion" />
         <template v-if="isOwner">
           <section id="applications" class="activity-card detail-card">
             <div class="row-title">
