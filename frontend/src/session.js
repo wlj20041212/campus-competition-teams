@@ -14,7 +14,7 @@ export async function restoreSession() {
 
 export async function refreshUnread() {
   const username = currentUser.value?.username;
-  if (!username) {
+  if (!username || currentUser.value.bindingRequired) {
     unreadNotices.value = 0;
     return;
   }

@@ -25,13 +25,17 @@ class PortalService {
         this.db = db;
     }
 
-    record Access(boolean admin, boolean verified, boolean suspended, long version) {}
+    record Access(boolean admin, boolean verified, boolean suspended, long version, boolean bindingRequired) {}
 
     Access access(String username) {
-        return db.sql("SELECT * FROM member_access WHERE username=?").param(username)
+        return db.sql("""
+                SELECT a.*, i.email FROM member_access a
+                LEFT JOIN member_identity i ON i.username=a.username WHERE a.username=?
+                """).param(username)
                 .query((row, i) -> new Access(row.getBoolean("is_admin"), row.getBoolean("verified"),
-                        row.getBoolean("suspended"), row.getLong("session_version")))
-                .optional().orElse(new Access(false, false, false, 0));
+                        row.getBoolean("suspended"), row.getLong("session_version"),
+                        !row.getBoolean("is_admin") && row.getString("email") == null))
+                .optional().orElse(new Access(false, false, false, 0, true));
     }
 
     void requireAdmin(String username) {
@@ -43,12 +47,18 @@ class PortalService {
 
     List<AccountSummary> accounts() {
         return db.sql("""
-                SELECT m.username,m.display_name,m.major,a.verified,a.is_admin,a.suspended
+                SELECT m.username,m.display_name,m.major,a.verified,a.is_admin,a.suspended,i.account_type,i.email
                 FROM member_profile m LEFT JOIN member_access a ON a.username=m.username
+                LEFT JOIN member_identity i ON i.username=m.username
                 ORDER BY m.username
                 """).query((row, i) -> new AccountSummary(row.getString("username"), row.getString("display_name"),
                 row.getString("major"), row.getBoolean("verified"), row.getBoolean("is_admin"),
-                row.getBoolean("suspended"))).list();
+                row.getBoolean("suspended"), accountType(row.getBoolean("is_admin"), row.getString("account_type")),
+                row.getString("email"))).list();
+    }
+
+    static String accountType(boolean admin, String type) {
+        return admin ? "ADMIN" : type == null ? "LEGACY" : type;
     }
 
     @Transactional
@@ -71,17 +81,14 @@ class PortalService {
         String username = username(input.username());
         boolean accountExists = db.sql("SELECT COUNT(*) FROM member_profile WHERE username=?")
                 .param(username).query(Integer.class).single() > 0;
-        if ("INVITE".equals(input.purpose()) && accountExists) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "这个账号已注册");
+        if (!"RESET".equals(input.purpose())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请选择密码重置");
         }
-        if ("RESET".equals(input.purpose()) && !accountExists) {
+        if (!accountExists) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "找不到该账号");
         }
-        if (!"INVITE".equals(input.purpose()) && !"RESET".equals(input.purpose())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请选择代码用途");
-        }
         String code = UUID.randomUUID().toString();
-        LocalDateTime expiresAt = LocalDateTime.now().plusHours("RESET".equals(input.purpose()) ? 2 : 48).withNano(0);
+        LocalDateTime expiresAt = LocalDateTime.now().plusHours(2).withNano(0);
         db.sql("""
                 INSERT INTO account_code(fingerprint,username,purpose,issued_by,expires_at) VALUES (?,?,?,?,?)
                 """).params(fingerprint(code), username, input.purpose(), admin, expiresAt).update();
@@ -152,8 +159,8 @@ class PortalService {
 
     static String username(String value) {
         String result = value == null ? "" : value.strip().toLowerCase(Locale.ROOT);
-        if (!result.matches("[a-z][a-z0-9_]{2,31}")) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "账号须以字母开头，由 3–32 位字母、数字或下划线组成");
+        if (!result.matches("[a-z0-9][a-z0-9_]{2,31}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "账号须为 3–32 位字母、数字或下划线");
         }
         return result;
     }

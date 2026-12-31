@@ -4,7 +4,8 @@ import { api } from "../api.js";
 import { teamStatus } from "../catalog.js";
 
 const overview = ref(null);
-const form = reactive({ username: "", purpose: "INVITE" });
+const form = reactive({ username: "", purpose: "RESET" });
+const accountTypes = { STUDENT: "学生", TEACHER: "教师", ADMIN: "管理员", LEGACY: "原有账号" };
 const issued = ref(null);
 const section = ref("accounts");
 const keyword = ref("");
@@ -13,7 +14,7 @@ const busy = ref(false);
 const error = ref("");
 const notice = ref("");
 const accounts = computed(() => overview.value?.accounts.filter(account =>
-  [account.username, account.name, account.major].some(value => matches(value))) || []);
+  [account.username, account.name, account.major, account.email || ""].some(value => matches(value))) || []);
 const teams = computed(() => overview.value?.recruitments.filter(team =>
   [team.title, team.competition, team.ownerName].some(value => matches(value))) || []);
 
@@ -55,9 +56,17 @@ function issueCode() {
 
 function prepareReset(account) {
   form.username = account.username;
-  form.purpose = "RESET";
   issued.value = null;
   document.getElementById("code-username").focus();
+}
+
+function unlinkEmail(account) {
+  if (!window.confirm("解除「" + account.username + "」的邮箱绑定？该账号将退出登录，下次登录时必须绑定邮箱。")) return;
+  return run(async () => {
+    await api("/admin/accounts/" + encodeURIComponent(account.username) + "/email", { method: "DELETE" });
+    await load();
+    notice.value = "邮箱已解绑，账号需重新验证邮箱。";
+  });
 }
 
 function changeAccount(account) {
@@ -89,20 +98,15 @@ function moderate(team) {
     <p v-if="loading" class="notice" role="status">正在加载后台…</p>
     <template v-else-if="overview">
       <section class="detail-card">
-        <h2>账号验证与找回</h2>
-        <p>核实申请人的校园身份后，将一次性代码交给对应账号的本人。</p>
+        <h2>账号找回</h2>
+        <p>核实申请人的身份后，将一次性重置码交给账号本人。</p>
         <form class="stack-form admin-code-form" @submit.prevent="issueCode">
-          <label for="code-username">绑定账号</label>
+          <label for="code-username">需要重置密码的账号</label>
           <input id="code-username" v-model.trim="form.username" required maxlength="32" />
-          <label for="code-purpose">代码用途</label>
-          <select id="code-purpose" v-model="form.purpose">
-            <option value="INVITE">校园注册邀请</option>
-            <option value="RESET">重置密码</option>
-          </select>
-          <button class="action" type="submit" :disabled="busy">生成一次性代码</button>
+          <button class="action" type="submit" :disabled="busy">生成一次性重置码</button>
         </form>
         <div v-if="issued" class="notice notice-success admin-issued" role="status">
-          <label for="issued-code">{{ issued.username }} 的{{ issued.purpose === 'INVITE' ? '校园邀请码' : '重置码' }}</label>
+          <label for="issued-code">{{ issued.username }} 的重置码</label>
           <input id="issued-code" :value="issued.code" readonly @focus="$event.target.select()" />
           <p>有效期至 {{ issued.expiresAt.replace('T', ' ') }}。请现在复制，离开页面后可重新签发。</p>
         </div>
@@ -115,7 +119,7 @@ function moderate(team) {
             @click="section = 'teams'; keyword = ''">招募管理（{{ overview.recruitments.length }}）</button>
         </div>
         <div class="stack-form admin-filter">
-          <label for="admin-keyword">{{ section === 'accounts' ? '搜索账号或姓名' : '搜索招募或赛事' }}</label>
+          <label for="admin-keyword">{{ section === 'accounts' ? '搜索账号、姓名或邮箱' : '搜索招募或赛事' }}</label>
           <input id="admin-keyword" v-model="keyword" type="search" />
         </div>
         <template v-if="section === 'accounts'">
@@ -124,12 +128,15 @@ function moderate(team) {
             <div>
               <h3>{{ account.name }}</h3>
               <p class="subtle">{{ account.username }}<template v-if="account.major"> · {{ account.major }}</template>
-                · {{ account.admin ? '管理员' : account.verified ? '已通过校园验证' : '未通过校园验证' }}
+                · {{ account.admin ? '管理员' : accountTypes[account.accountType] || '原有账号' }}
                 · {{ account.suspended ? '已停用' : '正常' }}
               </p>
+              <p v-if="!account.admin" class="subtle email-info">{{ account.email || '待绑定邮箱' }}</p>
             </div>
             <div class="candidate-actions">
               <button type="button" class="text-button" :disabled="busy" @click="prepareReset(account)">签发重置码</button>
+              <button v-if="!account.admin && account.email" type="button" class="text-button"
+                :disabled="busy" @click="unlinkEmail(account)">解绑邮箱</button>
               <button v-if="!account.admin" type="button" class="action secondary" :disabled="busy" @click="changeAccount(account)">
                 {{ account.suspended ? '恢复账号' : '停用账号' }}
               </button>
@@ -152,3 +159,8 @@ function moderate(team) {
     </template>
   </main>
 </template>
+
+<style scoped>
+.email-info { overflow-wrap: anywhere; }
+.admin-entry > div { min-width: 0; }
+</style>

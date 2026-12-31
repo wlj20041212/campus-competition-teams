@@ -20,15 +20,17 @@ class CompetitionController {
     private static final String JSON = MediaType.APPLICATION_JSON_VALUE;
     private final CompetitionService service;
     private final PortalService portal;
+    private final EmailVerificationService email;
 
-    CompetitionController(CompetitionService service, PortalService portal) {
+    CompetitionController(CompetitionService service, PortalService portal, EmailVerificationService email) {
         this.service = service;
         this.portal = portal;
+        this.email = email;
     }
 
     @GetMapping("/session")
     Profile session(HttpServletRequest request) {
-        return service.profile(requireUser(request));
+        return service.profile(requireSession(request));
     }
 
     @PostMapping(path = "/session", consumes = JSON)
@@ -49,6 +51,33 @@ class CompetitionController {
     @ResponseStatus(HttpStatus.CREATED)
     Profile register(@RequestBody Registration registration, HttpServletRequest request) {
         return signIn(new Login(service.register(registration), 0), request);
+    }
+
+    @PostMapping(path = "/email-code", consumes = JSON)
+    ResponseEntity<?> registrationCode(@RequestBody EmailRequest input, HttpServletRequest request) {
+        return codeResponse(email.requestRegistration(input, request.getRemoteAddr()));
+    }
+
+    @PostMapping(path = "/profile/email-code", consumes = JSON)
+    ResponseEntity<?> bindingCode(@RequestBody EmailRequest input, HttpServletRequest request) {
+        return codeResponse(email.requestBinding(requireSession(request), input.email(), request.getRemoteAddr()));
+    }
+
+    private static ResponseEntity<?> codeResponse(String testCode) {
+        return testCode == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(Map.of("testCode", testCode));
+    }
+
+    @PutMapping(path = "/profile/email", consumes = JSON)
+    Profile bind(@RequestBody EmailBinding input, HttpServletRequest request) {
+        String username = requireSession(request);
+        email.bind(username, input);
+        return service.profile(username);
+    }
+
+    @DeleteMapping("/admin/accounts/{username}/email")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void unbind(@PathVariable String username, HttpServletRequest request) {
+        email.unbind(requireUser(request), username);
     }
 
     @PostMapping(path = "/session/reset", consumes = JSON)
@@ -93,7 +122,7 @@ class CompetitionController {
 
     @GetMapping("/teams/{id}")
     Detail detail(@PathVariable long id, HttpServletRequest request) {
-        return service.detail(id, user(request));
+        return service.detail(id, user(request, false));
     }
 
     @PostMapping(path = "/teams", consumes = JSON)
@@ -206,7 +235,7 @@ class CompetitionController {
         return login.profile();
     }
 
-    private String user(HttpServletRequest request) {
+    private String user(HttpServletRequest request, boolean allowUnbound) {
         HttpSession session = request.getSession(false);
         if (session == null || !(session.getAttribute("username") instanceof String username)) {
             return null;
@@ -216,11 +245,22 @@ class CompetitionController {
             session.invalidate();
             return null;
         }
+        if (!allowUnbound && access.bindingRequired()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "请先绑定邮箱");
+        }
         return username;
     }
 
     private String requireUser(HttpServletRequest request) {
-        String username = user(request);
+        return requireUser(request, false);
+    }
+
+    private String requireSession(HttpServletRequest request) {
+        return requireUser(request, true);
+    }
+
+    private String requireUser(HttpServletRequest request, boolean allowUnbound) {
+        String username = user(request, allowUnbound);
         if (username == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "请先登录");
         }

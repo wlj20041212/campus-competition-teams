@@ -8,9 +8,16 @@ final class Models {
     private Models() {}
 
     record Profile(String username, String name, String major, String bio, List<String> skills, List<String> slots,
-                   boolean verified, boolean admin) {}
+                   boolean verified, boolean admin, String accountType, String email, boolean bindingRequired) {}
     record Credentials(String username, String password) {}
-    record Registration(String username, String password, String name, String major, String inviteCode) {}
+    record Registration(String username, String password, String name, String major, String accountType,
+                        String email, String code) {
+        Registration(String username, String password, String name, String major, String accountType) {
+            this(username, password, name, major, accountType, null, null);
+        }
+    }
+    record EmailRequest(String username, String accountType, String email) {}
+    record EmailBinding(String email, String code) {}
     record PasswordReset(String username, String code, String password) {}
     record Login(Profile profile, long version) {}
     record ProfileInput(String name, String major, String bio, List<String> skills, List<String> slots) {}
@@ -39,7 +46,8 @@ final class Models {
     record Match(String slot, List<Assignment> assignments, int arrivalOrderCount, int vacancies) {}
     record Notice(long id, Long teamId, String title, String content, LocalDateTime createdAt, boolean seen) {}
     record Inbox(List<Notice> notices, int unread) {}
-    record AccountSummary(String username, String name, String major, boolean verified, boolean admin, boolean suspended) {}
+    record AccountSummary(String username, String name, String major, boolean verified, boolean admin,
+                          boolean suspended, String accountType, String email) {}
     record AdminOverview(List<AccountSummary> accounts, List<Team> recruitments) {}
     record IssueCode(String username, String purpose) {}
     record IssuedCode(String username, String purpose, String code, LocalDateTime expiresAt) {}

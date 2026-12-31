@@ -25,7 +25,8 @@ const activeCategory = computed(() => route.query.category || "");
 const keyword = computed(() => String(route.query.keyword || "").trim());
 const displayTeams = computed(() => {
   const results = teams.value.filter(team => {
-    const terms = [team.title, team.competition, team.category, team.ownerName, ...team.roles.flatMap(role => [role.name, ...role.skills])];
+    const event = banners.find(item => team.competition.includes(item.title));
+    const terms = [team.title, team.competition, event?.keyword || "", team.category, team.ownerName, ...team.roles.flatMap(role => [role.name, ...role.skills])];
     const fit = fits.value[team.id];
     return (!keyword.value || terms.some(term => term.toLowerCase().includes(keyword.value.toLowerCase()))) &&
       (!activeCategory.value || team.category === activeCategory.value) &&
@@ -115,20 +116,20 @@ onUnmounted(stopSlideShow);
 
 <template>
   <main class="main-content competition-home">
-    <section class="activities-section" aria-label="近期热门竞赛">
+    <section class="activities-section" aria-label="赛事推荐">
       <div class="carousel-container" @mouseenter="stopSlideShow" @mouseleave="startSlideShow" @focusin="stopSlideShow" @focusout="startSlideShow">
         <div v-for="(slide, i) in banners" :key="slide.title" class="carousel-slide"
           :class="[slide.theme, { active: currentSlide === i }]" :aria-hidden="currentSlide !== i"
           :style="{ backgroundImage: 'linear-gradient(90deg, #111e3bf5 0%, #1c2b50de 28%, #15224080 49%, #263b5700 68%), url(' + slide.photo + ')' }">
           <div class="slide-content">
-            <span class="hero-label">{{ slide.category || '校园竞赛组队平台' }}</span>
-            <h1>{{ slide.title }}</h1>
+            <span class="hero-label">{{ slide.category }} · {{ slide.keyword }}</span>
+            <h1 :class="{ 'long-title': slide.title.length > 14 }">{{ slide.title }}</h1>
             <p>{{ slide.description }}</p>
             <div class="hero-actions">
-            <RouterLink class="btn" :tabindex="currentSlide === i ? 0 : -1"
-              :to="{ name: 'home', query: { category: slide.category || undefined }, hash: '#plaza' }"
-              @click="filter = 'open'">查看招募 →</RouterLink>
-            <button type="button" class="btn hero-analyze" :tabindex="currentSlide === i ? 0 : -1" @click="openAnalysis()">✦ AI 分析</button>
+              <RouterLink class="btn" :tabindex="currentSlide === i ? 0 : -1"
+                :to="{ name: 'home', query: { keyword: slide.keyword }, hash: '#plaza' }"
+                @click="filter = 'open'">查看招募 →</RouterLink>
+              <button type="button" class="btn hero-analyze" :tabindex="currentSlide === i ? 0 : -1" @click="openAnalysis()">✦ AI 分析</button>
             </div>
           </div>
         </div>
@@ -139,6 +140,15 @@ onUnmounted(stopSlideShow);
         <button type="button" class="carousel-control prev" aria-label="上一张" @click="goToSlide(currentSlide - 1)"><i class="fas fa-chevron-left"></i></button>
         <button type="button" class="carousel-control next" aria-label="下一张" @click="goToSlide(currentSlide + 1)"><i class="fas fa-chevron-right"></i></button>
       </div>
+    </section>
+    <section class="event-directory" aria-label="赛事目录">
+      <article v-for="event in banners" :key="event.title">
+        <h2>{{ event.title }}</h2>
+        <div class="event-links">
+          <a :href="event.url" target="_blank" rel="noopener noreferrer">{{ event.source }} ↗</a>
+          <RouterLink :to="{ name: 'create', query: { event: event.keyword } }">发布招募 →</RouterLink>
+        </div>
+      </article>
     </section>
     <section id="plaza" class="plaza">
       <div class="plaza-heading">
@@ -161,6 +171,8 @@ onUnmounted(stopSlideShow);
       <div v-else-if="!displayTeams.length" class="empty-plaza">
         <p>{{ filter === 'saved' ? '这里还没有收藏的队伍。' : '没有符合当前条件的招募。' }}</p>
         <RouterLink v-if="filter === 'fit' && (!currentUser.skills.length || !currentUser.slots.length)" to="/profile/edit" class="action">完善个人资料</RouterLink>
+        <RouterLink v-if="banners.some(item => item.keyword === keyword)" class="action"
+          :to="{ name: 'create', query: { event: keyword } }">为此赛事发布招募</RouterLink>
         <button type="button" class="text-button" @click="clearFilters">查看全部招募</button>
       </div>
       <div v-else class="team-grid">
@@ -202,9 +214,21 @@ onUnmounted(stopSlideShow);
 
 <style scoped>
 .hero-actions { display: flex; gap: 12px; }
+.slide-content .long-title { max-width: 17em; font-size: clamp(24px, 2.6vw, 34px); }
+.event-directory { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 20px 0; }
+.event-directory article { display: grid; align-content: space-between; gap: 16px; background: white; border: 1px solid #e4e9f4; border-radius: 16px; padding: 18px 20px; }
+.event-directory h2 { font-size: 17px; line-height: 1.55; color: #192541; }
+.event-links { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.event-links a { color: #3546c6; }
+.event-links a:hover { text-decoration: underline; }
+@media (max-width: 850px) {
+  .event-directory { grid-template-columns: 1fr; gap: 10px; }
+  .event-directory article { gap: 8px; padding: 14px 16px; }
+}
 .competition-home .activities-section .hero-analyze { border: 1px solid #ffffff99; color: white; background: #16234255; }
 .competition-home .activities-section .hero-analyze:hover { background: #162342a0; }
 @media (max-width: 650px) {
+  .slide-content .long-title { font-size: 21px; }
   .competition-home .activities-section .hero-actions .btn { padding: 10px 14px; font-size: 14px; }
 }
 </style>

@@ -30,7 +30,10 @@ watch(() => props.username, async (username, oldUsername, onCleanup) => {
       <aside class="user-sidebar">
         <div class="avatar-wrap"><div class="avatar avatar-letter">{{ member.name.charAt(0) }}</div></div>
         <h1 class="username">{{ member.name }}</h1>
-        <p class="user-bio">{{ member.major || '专业暂未填写' }}</p>
+        <p class="user-bio">{{ member.major || (member.accountType === 'TEACHER' ? '院系暂未填写' : '专业暂未填写') }}</p>
+        <p v-if="member.accountType === 'STUDENT' || member.accountType === 'TEACHER'" class="verified-label">
+          {{ member.accountType === 'STUDENT' ? '学生' : '教师' }} · 本人填写
+        </p>
         <p v-if="member.verified" class="verified-label">已通过校园验证</p>
         <RouterLink v-if="currentUser?.username === member.username" class="action secondary" to="/profile/edit">编辑资料</RouterLink>
       </aside>

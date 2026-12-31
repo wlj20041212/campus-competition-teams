@@ -2,7 +2,7 @@
 import { computed, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import AvailabilityPicker from "../components/AvailabilityPicker.vue";
-import { categories, parseSkills, today } from "../catalog.js";
+import { banners, categories, parseSkills, today } from "../catalog.js";
 import { api } from "../api.js";
 import { currentUser } from "../session.js";
 
@@ -10,10 +10,17 @@ const router = useRouter();
 const route = useRoute();
 let roleKey = 0;
 const newRole = () => ({ key: ++roleKey, name: "", skills: "", seats: 1 });
-const blankForm = () => ({
-  title: "", competition: "", category: "", deadline: "", description: "",
-  slots: [...currentUser.value.slots], roles: [newRole()]
-});
+const blankForm = () => {
+  const event = banners.find(item => item.keyword === route.query.event);
+  return {
+    title: "", competition: event?.title || "", category: event?.category || "", deadline: "", description: "",
+    slots: [...currentUser.value.slots], roles: [newRole()]
+  };
+};
+function chooseEvent(event) {
+  form.competition = event.title;
+  form.category = event.category;
+}
 const form = reactive(blankForm());
 const editing = computed(() => route.name === "edit-team");
 const editable = ref(false);
@@ -90,11 +97,15 @@ async function submit() {
           <h3><i class="fas fa-info-circle"></i> 基本信息</h3>
           <div class="form-group">
             <label for="team-title">招募标题</label>
-            <input id="team-title" v-model="form.title" required maxlength="80" placeholder="例如：青禾协作平台" />
+            <input id="team-title" v-model="form.title" required maxlength="80" placeholder="例如：数学建模组招募 Python 编程队友" />
           </div>
           <div class="form-group">
             <label for="competition-name">赛事名称</label>
-            <input id="competition-name" v-model="form.competition" required maxlength="80" placeholder="例如：大学生计算机设计大赛" />
+            <input id="competition-name" v-model="form.competition" required maxlength="80" placeholder="选择常用赛事或输入其他赛事名称" />
+            <div class="event-options">
+              <button v-for="event in banners" :key="event.title" type="button"
+                :aria-pressed="form.competition === event.title" @click="chooseEvent(event)">{{ event.keyword }}</button>
+            </div>
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -240,6 +251,9 @@ async function submit() {
 }
 
 .form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.event-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.event-options button { border: 1px solid #dfe5f5; color: #3546c6; background: white; border-radius: 18px; padding: 6px 12px; font-size: 14px; }
+.event-options button:hover, .event-options button[aria-pressed="true"] { background: #e6ebff; border-color: #9da9ee; }
 @media (max-width: 600px) {
   .activity-create-page { margin: 20px auto; padding: 16px; }
   .activity-create-header h2 { font-size: 22px; }

@@ -13,7 +13,7 @@ const endpoint = computed(() => {
   return props.teamId ? "/teams/" + props.teamId + "/analysis" : "/ai/demo";
 });
 const capabilities = ref(null);
-const mode = ref("local");
+const mode = computed(() => capabilities.value?.deepseek ? "deepseek" : capabilities.value?.local ? "local" : "rules");
 const report = ref(null);
 const busy = ref(false);
 const error = ref("");
@@ -31,13 +31,11 @@ watch(endpoint, async (_, old, onCleanup) => {
   let active = true;
   onCleanup(() => { active = false; });
   capabilities.value = null;
-  mode.value = "local";
   error.value = "";
   try {
     const available = await api(props.teamId ? endpoint.value : "/ai/options");
     if (!active) return;
     capabilities.value = available;
-    mode.value = available.deepseek ? "deepseek" : available.local ? "local" : "rules";
   } catch (problem) {
     if (active) error.value = problem.message;
   }
@@ -76,22 +74,15 @@ async function analyze() {
   <section class="detail-card team-analysis" :aria-label="heading">
     <div class="toolbar">
       <h2><span class="mark" aria-hidden="true">✦</span>{{ heading }}</h2>
-      <div class="controls">
-        <select v-model="mode" :disabled="disabled" aria-label="分析方式">
-          <option value="deepseek" :disabled="!capabilities?.deepseek">DeepSeek{{ capabilities && !capabilities.deepseek ? '（未启用）' : '' }}</option>
-          <option value="local" :disabled="!capabilities?.local">本地模型{{ capabilities && !capabilities.local ? '（未启用）' : '' }}</option>
-          <option value="rules">规则分析</option>
-        </select>
-        <button type="button" class="action" :disabled="disabled" @click="analyze">
-          {{ busy ? '分析中…' : mode === 'deepseek' ? '发送统计并分析' : report ? '重新分析' : '生成分析' }}
-        </button>
-      </div>
+      <button type="button" class="action" :disabled="disabled" @click="analyze">
+        {{ busy ? '分析中…' : '发送统计并分析' }}
+      </button>
     </div>
     <p v-if="error" class="notice notice-error" role="alert">{{ error }}</p>
     <p v-else-if="!capabilities" class="hint" role="status">正在检查可用模型…</p>
     <p v-else-if="mode === 'deepseek'" class="hint cloud">点击后将{{ experiment ? '模拟实验统计' : '岗位、时间和任务的汇总统计' }}发送给 DeepSeek。</p>
     <p v-else-if="!report && !busy" class="hint">
-      {{ mode === 'local' ? (capabilities.model || '本地模型') + ' · ' : '规则分析 · ' }}
+      {{ mode === 'local' ? '使用本地模型。' : '在线模型未配置，当前使用规则分析。' }}
       {{ experiment ? '对比两种算法的岗位填补率和满编比例。' : '检查岗位空缺、共同时间和任务进度。' }}
     </p>
     <p v-if="busy" class="hint" role="status">正在分析{{ experiment ? '实验结果' : '招募和备赛进度' }}…</p>
@@ -131,7 +122,7 @@ async function analyze() {
   border-color: #d7dfff;
 }
 .ws .team-analysis { margin-top: 16px; }
-.toolbar, .controls, h2 {
+.toolbar, h2 {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -147,15 +138,7 @@ async function analyze() {
   background: #e0e6ff;
   color: #4659e8;
 }
-.controls select {
-  min-width: 0;
-  padding: 9px;
-  color: #354561;
-  border: 1px solid #dce2ee;
-  border-radius: 9px;
-  background: white;
-}
-.controls button { white-space: nowrap; }
+.toolbar button { white-space: nowrap; }
 .hint, .time, .summary { margin-top: 12px; }
 .hint, .time { font-size: 14px; color: #5a6780; }
 .cloud, .fallback { color: #965611; }
@@ -188,9 +171,7 @@ async function analyze() {
 .recommendations li + li { margin-top: 6px; }
 .recommendations li::marker { color: #4659e8; }
 @media (max-width: 620px) {
-  .controls { width: 100%; flex-wrap: wrap; }
-  .controls button { flex: 1; }
-  .controls select { flex: 1; }
+  .toolbar button { width: 100%; }
   .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .recommendations { flex-direction: column; gap: 14px; }
 }

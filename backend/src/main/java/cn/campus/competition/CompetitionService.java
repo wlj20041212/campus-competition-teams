@@ -36,19 +36,22 @@ class CompetitionService {
             """;
     private final JdbcClient db;
     private final PortalService portal;
+    private final EmailVerificationService email;
     private final BCryptPasswordEncoder passwords = new BCryptPasswordEncoder();
 
-    CompetitionService(JdbcClient db, PortalService portal) {
+    CompetitionService(JdbcClient db, PortalService portal, EmailVerificationService email) {
         this.db = db;
         this.portal = portal;
+        this.email = email;
     }
 
     @Transactional
     public Profile register(Registration input) {
-        String username = PortalService.username(input.username());
-        portal.consume(username, "INVITE", input.inviteCode());
+        String username = EmailVerificationService.account(input.username(), input.accountType());
+        validatePassword(input.password());
+        String address = email.verify(username, input.accountType(), input.email(), input.code());
         createAccount(input);
-        portal.verify(username, false);
+        email.save(username, input.accountType(), address);
         return profile(username);
     }
 
@@ -102,8 +105,9 @@ class CompetitionService {
 
     Profile profile(String username) {
         return db.sql("""
-                SELECT p.*, a.is_admin, a.verified FROM member_profile p
-                LEFT JOIN member_access a ON a.username=p.username WHERE p.username=?
+                SELECT p.*, a.is_admin, a.verified, i.account_type, i.email FROM member_profile p
+                LEFT JOIN member_access a ON a.username=p.username
+                LEFT JOIN member_identity i ON i.username=p.username WHERE p.username=?
                 """).param(username)
                 .query((row, i) -> readProfile(row)).optional().orElseThrow(() -> missing("找不到该用户"));
     }
@@ -111,7 +115,7 @@ class CompetitionService {
     Profile publicProfile(String username) {
         Profile profile = profile(username);
         return new Profile(profile.username(), profile.name(), profile.major(), profile.bio(), profile.skills(), List.of(),
-                profile.verified(), false);
+                profile.verified(), false, profile.accountType(), null, false);
     }
 
     Profile updateProfile(String username, ProfileInput input) {
@@ -126,7 +130,9 @@ class CompetitionService {
     List<Profile> members() {
         return db.sql("""
                 SELECT p.username FROM member_profile p LEFT JOIN member_access a ON a.username=p.username
-                WHERE p.skills <> '' AND COALESCE(a.suspended, FALSE)=FALSE ORDER BY p.username LIMIT 24
+                JOIN member_identity i ON i.username=p.username
+                WHERE p.skills <> '' AND COALESCE(a.suspended, FALSE)=FALSE AND i.email IS NOT NULL
+                ORDER BY p.username LIMIT 24
                 """)
                 .query(String.class).list().stream().map(this::publicProfile).toList();
     }
@@ -484,9 +490,12 @@ class CompetitionService {
     }
 
     private static Profile readProfile(ResultSet row) throws SQLException {
+        boolean admin = row.getBoolean("is_admin");
+        String address = row.getString("email");
         return new Profile(row.getString("username"), row.getString("display_name"), row.getString("major"),
                 row.getString("bio"), split(row.getString("skills")), split(row.getString("availability")),
-                row.getBoolean("verified"), row.getBoolean("is_admin"));
+                row.getBoolean("verified"), admin, PortalService.accountType(admin, row.getString("account_type")),
+                address, !admin && address == null);
     }
 
     private static Team readTeam(ResultSet row) throws SQLException {

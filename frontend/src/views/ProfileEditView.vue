@@ -36,10 +36,13 @@ async function submit() {
   <main class="panel-page">
     <section class="detail-card">
       <h1>编辑个人资料</h1>
+      <p v-if="currentUser.email" class="subtle">
+        已绑定 {{ currentUser.email }} · 更换邮箱请联系管理员解绑，再登录验证新邮箱。
+      </p>
       <form class="stack-form" @submit.prevent="submit" @input="saved = false">
         <label for="profile-name">姓名</label>
         <input id="profile-name" v-model="form.name" required maxlength="32" />
-        <label for="profile-major">专业</label>
+        <label for="profile-major">{{ currentUser.accountType === 'TEACHER' ? '院系' : '专业' }}</label>
         <input id="profile-major" v-model="form.major" maxlength="60" />
         <label for="profile-bio">个人简介</label>
         <textarea id="profile-bio" v-model="form.bio" rows="3" maxlength="300"></textarea>
