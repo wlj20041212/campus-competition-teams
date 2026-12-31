@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { api } from "../api.js";
-import { coverForCategory, slotLabel, statusLabels, teamStatus } from "../catalog.js";
+import { banners, coverForCategory, slotLabel, statusLabels, teamStatus } from "../catalog.js";
 import { currentUser } from "../session.js";
 import TeamAnalysis from "../components/TeamAnalysis.vue";
 
@@ -19,6 +19,7 @@ const roleSelections = ref({});
 let requestVersion = 0;
 
 const team = computed(() => detail.value?.team);
+const event = computed(() => banners.find(item => item.title === team.value?.competition));
 const isOwner = computed(() => currentUser.value?.username === team.value?.owner);
 const canManage = computed(() => isOwner.value && team.value && !team.value.closed && !team.value.hidden);
 const myStatus = computed(() => detail.value?.myApplication?.status);
@@ -164,13 +165,16 @@ function closeRecruitment() {
             </div>
           </div>
           <div class="signup-deadline">
-            <i class="far fa-clock" aria-hidden="true"></i><span>{{ team.deadline }} 截止</span>
+            <i class="far fa-clock" aria-hidden="true"></i><span>{{ team.deadline }} 组队截止</span>
           </div>
         </section>
         <img :src="coverForCategory(team.category)" alt="" class="activity-main-image" />
         <section class="activity-card detail-card">
           <h2><i class="fas fa-bullhorn"></i> 招募说明</h2>
           <p class="preserve-lines">{{ team.description }}</p>
+          <p v-if="event">
+            赛事报名安排请查看 <a :href="event.url" target="_blank" rel="noopener noreferrer">{{ event.source }} ↗</a>
+          </p>
         </section>
         <section v-if="detail.roster.length || isOwner" class="activity-card detail-card">
           <h2>队伍成员</h2>

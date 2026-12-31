@@ -141,15 +141,6 @@ onUnmounted(stopSlideShow);
         <button type="button" class="carousel-control next" aria-label="下一张" @click="goToSlide(currentSlide + 1)"><i class="fas fa-chevron-right"></i></button>
       </div>
     </section>
-    <section class="event-directory" aria-label="赛事目录">
-      <article v-for="event in banners" :key="event.title">
-        <h2>{{ event.title }}</h2>
-        <div class="event-links">
-          <a :href="event.url" target="_blank" rel="noopener noreferrer">{{ event.source }} ↗</a>
-          <RouterLink :to="{ name: 'create', query: { event: event.keyword } }">发布招募 →</RouterLink>
-        </div>
-      </article>
-    </section>
     <section id="plaza" class="plaza">
       <div class="plaza-heading">
         <h2>招募广场 <small>{{ displayTeams.length }} 支队伍</small></h2>
@@ -191,7 +182,7 @@ onUnmounted(stopSlideShow);
           <p v-if="fits[team.id]" class="fit-note" :class="{ suitable: !fits[team.id].reason }">{{ fitLabel(team) }}</p>
           <div class="tile-footer">
             <span class="tile-author"><b>{{ team.ownerName.charAt(0) }}</b>{{ team.ownerName }}</span>
-            <span>{{ team.deadline.slice(5).replace('-', '/') }} 截止</span>
+            <span>{{ team.deadline.slice(5).replace('-', '/') }} 组队截止</span>
             <strong :class="{ open: teamStatus(team) === '招募中' }">{{ teamStatus(team) === '招募中' ? '缺 ' + vacancies(team) + ' 人' : teamStatus(team) }}</strong>
           </div>
         </article>
@@ -215,16 +206,6 @@ onUnmounted(stopSlideShow);
 <style scoped>
 .hero-actions { display: flex; gap: 12px; }
 .slide-content .long-title { max-width: 17em; font-size: clamp(24px, 2.6vw, 34px); }
-.event-directory { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 20px 0; }
-.event-directory article { display: grid; align-content: space-between; gap: 16px; background: white; border: 1px solid #e4e9f4; border-radius: 16px; padding: 18px 20px; }
-.event-directory h2 { font-size: 17px; line-height: 1.55; color: #192541; }
-.event-links { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
-.event-links a { color: #3546c6; }
-.event-links a:hover { text-decoration: underline; }
-@media (max-width: 850px) {
-  .event-directory { grid-template-columns: 1fr; gap: 10px; }
-  .event-directory article { gap: 8px; padding: 14px 16px; }
-}
 .competition-home .activities-section .hero-analyze { border: 1px solid #ffffff99; color: white; background: #16234255; }
 .competition-home .activities-section .hero-analyze:hover { background: #162342a0; }
 @media (max-width: 650px) {

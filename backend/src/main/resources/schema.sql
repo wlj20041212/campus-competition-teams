@@ -20,6 +20,12 @@ CREATE TABLE IF NOT EXISTS recruitment (
     CONSTRAINT recruitment_owner_fk FOREIGN KEY (owner) REFERENCES member_profile(username)
 );
 
+CREATE TABLE IF NOT EXISTS initial_recruitment (
+    event_key VARCHAR(32) PRIMARY KEY,
+    team_id BIGINT NOT NULL UNIQUE,
+    CONSTRAINT initial_recruitment_fk FOREIGN KEY (team_id) REFERENCES recruitment(id)
+);
+
 CREATE TABLE IF NOT EXISTS recruitment_role (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     team_id BIGINT NOT NULL,
