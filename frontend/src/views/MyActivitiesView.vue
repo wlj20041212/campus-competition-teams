@@ -1,11 +1,12 @@
 <script setup>
-import { computed, onMounted, ref } from "vue";
+import { computed, inject, onMounted, ref } from "vue";
 import { api } from "../api.js";
 import { currentUser } from "../session.js";
 import { categoryIcons, statusLabels, teamStatus } from "../catalog.js";
 import "../styles/pages/myActivities.css";
 
 const tab = ref("owned");
+const openAnalysis = inject("openAnalysis");
 const dashboard = ref(null);
 const error = ref("");
 const items = computed(() => tab.value === "owned"
@@ -52,6 +53,8 @@ onMounted(async () => {
             <div class="activity-meta"><span>{{ entry.team.competition }}</span><span>{{ entry.status }}</span><span>{{ entry.team.deadline }} 截止</span></div>
           </div>
           <div class="activity-actions">
+            <button v-if="tab === 'owned' || entry.status === statusLabels.APPROVED" class="action secondary"
+              type="button" @click="openAnalysis(entry.team.id)">✦ AI 分析</button>
             <RouterLink v-if="tab === 'owned' || entry.status === statusLabels.APPROVED"
               class="action" :to="{ name: 'workspace', params: { id: entry.team.id } }">备赛空间</RouterLink>
             <RouterLink class="action secondary" :to="{ name: 'detail', params: { id: entry.team.id } }">查看详情</RouterLink>
@@ -61,3 +64,14 @@ onMounted(async () => {
     </main>
   </div>
 </template>
+
+<style scoped>
+.my-act .activity-content { min-width: 0; overflow-wrap: anywhere; }
+.my-act .activity-actions { justify-content: flex-end; }
+@media (max-width: 740px) {
+  .my-act .activity-actions { margin: 14px 0 0; flex-basis: 100%; justify-content: flex-start; }
+  .my-act .activities-list .activity-card { flex-wrap: wrap; padding: 14px; }
+  .my-act .activities-main { padding: 14px; }
+  .my-act .tab-btn { padding: 12px 16px; }
+}
+</style>

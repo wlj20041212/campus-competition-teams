@@ -1,5 +1,6 @@
 <script setup>
-import { onMounted, onUnmounted, ref, watch } from "vue";
+import { onMounted, onUnmounted, provide, ref, watch } from "vue";
+import AnalysisCenter from "./components/AnalysisCenter.vue";
 import { useRoute, useRouter } from "vue-router";
 import { api } from "./api.js";
 import { currentUser, refreshUnread, unreadNotices } from "./session.js";
@@ -8,6 +9,11 @@ const route = useRoute();
 const router = useRouter();
 const searchKeyword = ref("");
 const logoutError = ref("");
+const analysisCenter = ref(null);
+function openAnalysis(teamId) {
+  analysisCenter.value.open(teamId);
+}
+provide("openAnalysis", openAnalysis);
 watch(() => route.query.keyword, keyword => { searchKeyword.value = String(keyword || ""); }, { immediate: true });
 watch([() => route.fullPath, () => currentUser.value?.username], refreshUnread, { immediate: true });
 watch(currentUser, user => {
@@ -40,6 +46,7 @@ async function logout() {
         <RouterLink class="nav-item" to="/">招募广场</RouterLink>
         <RouterLink class="nav-item" to="/mine">我的组队</RouterLink>
         <RouterLink class="nav-item" to="/experiments">匹配实验</RouterLink>
+        <button class="nav-item nav-button ai-entry" type="button" @click="openAnalysis()">✦ AI 分析</button>
       </nav>
       <form class="search-bar" role="search" @submit.prevent="handleSearch">
         <button type="submit" class="search-submit" aria-label="搜索"><i class="fas fa-search"></i></button>
@@ -58,5 +65,27 @@ async function logout() {
     </header>
     <p v-if="logoutError" class="notice notice-error" role="alert">{{ logoutError }}</p>
     <RouterView />
+    <AnalysisCenter ref="analysisCenter" />
   </div>
 </template>
+
+<style scoped>
+.competition-app .header-nav .ai-entry {
+  color: #3546c6;
+  background: #e6ebff;
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-weight: 600;
+  align-self: center;
+}
+.competition-app .header-nav .ai-entry:hover { background: #dce3ff; opacity: 1; }
+@media (min-width: 921px) and (max-width: 1150px) {
+  .competition-app .main-header { gap: 16px; }
+  .competition-app .header-nav { gap: 14px; }
+  .competition-app .profile-link span { display: none; }
+}
+@media (max-width: 650px) {
+  .competition-app .primary-nav { gap: 8px; justify-content: space-between; }
+  .competition-app .header-nav .ai-entry { padding: 6px 9px; }
+}
+</style>

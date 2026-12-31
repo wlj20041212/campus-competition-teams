@@ -115,7 +115,7 @@ async function send() {
         </div>
       </section>
       <p v-if="board.hidden" class="notice">招募已下架，备赛空间暂时只读。</p>
-      <TeamAnalysis :id="id" :refresh-key="revision" />
+      <TeamAnalysis :team-id="id" :refresh-key="revision" />
 
       <div class="ws-row ws-tools">
         <h2>任务看板</h2>

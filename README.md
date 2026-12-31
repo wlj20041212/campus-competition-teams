@@ -54,7 +54,9 @@ java -jar backend/target/competition-teams-1.0.0.jar --server.port=8092 '--sprin
 
 本地使用 Qwen2.5-1.5B-Instruct，运行 `启动本地模型.cmd` 后刷新页面。服务监听本机 11434 端口，模型文件及运行程序位于 `backend/data/local-ai`，独立于源码包。也可在兼容 OpenAI 接口的本地服务加载模型，设置 `CAMPUS_AI_LOCAL_MODEL` 为本地模型名。
 
-艾格妮丝使用 `agnes-3.0-flash`，用户主动选择后才发送汇总统计。本机默认使用 Classmate 代理。设置服务端环境变量 `CAMPUS_AI_AGNES_KEY` 后直接连接官方接口。Render 试用配置默认只启用规则分析。如果需要在线模型，在 Render 设置 `CAMPUS_AI_AGNES_ENABLED=true` 和独立的 `CAMPUS_AI_AGNES_KEY`。密钥只放在服务端环境变量。
+首页和顶部导航的「AI 分析」支持模拟队伍体验，登录后可选择本人创建或已加入的队伍。「我的队伍」、队伍详情和备赛空间提供队伍分析，匹配实验页提供当前实验解读。
+
+在启动脚本中输入 DeepSeek API 密钥，或在服务端设置 `DEEPSEEK_API_KEY`。点击「发送统计并分析」后，平台向 DeepSeek 官方接口提交汇总数据，由 `deepseek-flash` 生成建议。默认每个进程每天最多调用 30 次，可通过 `CAMPUS_AI_DAILY_LIMIT` 调整。重启进程会重置计数。Render 试用默认只启用规则分析，在线模型需在 Environment 中单独配置密钥。
 
 ## 注册与账号找回
 

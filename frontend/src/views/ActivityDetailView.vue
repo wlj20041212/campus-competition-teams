@@ -191,7 +191,7 @@ function closeRecruitment() {
             <strong>{{ role.filled }} / {{ role.seats }} 人</strong>
           </div>
         </section>
-        <TeamAnalysis v-if="isOwner || myStatus === 'APPROVED'" :id="id" :refresh-key="requestVersion" />
+        <TeamAnalysis v-if="isOwner || myStatus === 'APPROVED'" id="team-analysis" :team-id="id" :refresh-key="requestVersion" />
         <template v-if="isOwner">
           <section id="applications" class="activity-card detail-card">
             <div class="row-title">
@@ -241,6 +241,7 @@ function closeRecruitment() {
       <aside class="activity-sidebar">
         <section class="sidebar-card action-panel">
         <h2>{{ isOwner || myStatus === 'APPROVED' ? '队伍概况' : '申请加入' }}</h2>
+        <a v-if="isOwner || myStatus === 'APPROVED'" class="action secondary workspace-link" href="#team-analysis">✦ AI 分析</a>
         <RouterLink v-if="isOwner || myStatus === 'APPROVED'" class="action workspace-link" :to="{ name: 'workspace', params: { id: team.id } }">进入备赛空间 →</RouterLink>
         <template v-if="isOwner">
           <h3>当前阵容共同空闲</h3>

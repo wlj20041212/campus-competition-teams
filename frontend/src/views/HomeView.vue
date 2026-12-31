@@ -1,4 +1,5 @@
 <script setup>
+import { inject } from "vue";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { api } from "../api.js";
@@ -6,6 +7,7 @@ import { banners, categories, categoryIcons, slotLabel, statusLabels, teamStatus
 import { currentUser } from "../session.js";
 
 const route = useRoute();
+const openAnalysis = inject("openAnalysis");
 const router = useRouter();
 const teams = ref([]);
 const members = ref([]);
@@ -122,9 +124,12 @@ onUnmounted(stopSlideShow);
             <span class="hero-label">{{ slide.category || '校园竞赛组队平台' }}</span>
             <h1>{{ slide.title }}</h1>
             <p>{{ slide.description }}</p>
+            <div class="hero-actions">
             <RouterLink class="btn" :tabindex="currentSlide === i ? 0 : -1"
               :to="{ name: 'home', query: { category: slide.category || undefined }, hash: '#plaza' }"
               @click="filter = 'open'">查看招募 →</RouterLink>
+            <button type="button" class="btn hero-analyze" :tabindex="currentSlide === i ? 0 : -1" @click="openAnalysis()">✦ AI 分析</button>
+            </div>
           </div>
         </div>
         <div class="carousel-indicators">
@@ -194,3 +199,12 @@ onUnmounted(stopSlideShow);
     </section>
   </main>
 </template>
+
+<style scoped>
+.hero-actions { display: flex; gap: 12px; }
+.competition-home .activities-section .hero-analyze { border: 1px solid #ffffff99; color: white; background: #16234255; }
+.competition-home .activities-section .hero-analyze:hover { background: #162342a0; }
+@media (max-width: 650px) {
+  .competition-home .activities-section .hero-actions .btn { padding: 10px 14px; font-size: 14px; }
+}
+</style>

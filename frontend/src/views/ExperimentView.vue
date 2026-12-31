@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref, shallowRef } from "vue";
 import { api } from "../api.js";
 import { slotLabel } from "../catalog.js";
+import TeamAnalysis from "../components/TeamAnalysis.vue";
 
 const defaults = { applicants: 12, samples: 60, seed: 231224 };
 const form = reactive({ ...defaults });
@@ -87,11 +88,12 @@ onMounted(run);
     <header class="lab-heading">
       <div>
         <h1>岗位匹配实验 <span>模拟数据</span></h1>
-        <p>给两种方法相同的报名名单、技能和空闲时段，看看谁能填补更多空缺。</p>
+        <p>顺序贪心按报名先后分配岗位，增广路匹配会尝试调换岗位，给后来者腾出名额。</p>
+        <p>导出 CSV 可用 Excel 逐组核对模拟名单、岗位分配和耗时，方便复现实验。</p>
       </div>
       <button class="lab-btn export" type="button" :disabled="loading || !report" @click="exportCsv">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
-        导出明细 CSV
+        导出实验明细（CSV）
       </button>
     </header>
 
@@ -148,6 +150,7 @@ onMounted(run);
         </details>
       </section>
 
+      <TeamAnalysis :experiment="report.config" />
       <section class="lab-sheet inspection">
         <div class="lab-row">
           <h2>逐组查看</h2>

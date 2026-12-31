@@ -1,6 +1,7 @@
 package cn.campus.competition;
 
 import java.util.Map;
+import java.util.Set;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -10,9 +11,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
-@RequestMapping("/api/teams/{id}/analysis")
+@RequestMapping("/api")
 class TeamAnalysisController {
     record Request(String mode) {}
+    record ExperimentRequest(String mode, Integer seed, Integer applicants, Integer samples) {}
     private final CompetitionController sessions;
     private final TeamAnalysisService analysis;
 
@@ -21,18 +23,43 @@ class TeamAnalysisController {
         this.analysis = analysis;
     }
 
-    @GetMapping
+    @GetMapping("/ai/options")
+    TeamAnalysisService.Options options() {
+        return analysis.options();
+    }
+
+    @GetMapping("/teams/{id}/analysis")
     TeamAnalysisService.Options options(@PathVariable long id, HttpServletRequest request) {
         return analysis.options(id, sessions.session(request).username());
     }
 
-    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping(path = "/teams/{id}/analysis", consumes = MediaType.APPLICATION_JSON_VALUE)
     TeamAnalysisService.Report analyze(@PathVariable long id, @RequestBody Request input, HttpServletRequest request) {
         String username = sessions.session(request).username();
-        if (input.mode() == null || !java.util.Set.of("local", "agnes", "rules").contains(input.mode())) {
+        return analysis.analyze(id, username, mode(input.mode()));
+    }
+
+    @PostMapping(path = "/ai/demo", consumes = MediaType.APPLICATION_JSON_VALUE)
+    TeamAnalysisService.Report demo(@RequestBody Request input) {
+        return analysis.demo(mode(input.mode()));
+    }
+
+    @PostMapping(path = "/ai/experiment", consumes = MediaType.APPLICATION_JSON_VALUE)
+    TeamAnalysisService.Report experiment(@RequestBody ExperimentRequest input) {
+        String mode = mode(input.mode());
+        try {
+            var config = new MatchingExperiment.Config(input.seed(), input.applicants(), input.samples());
+            return analysis.experiment(mode, MatchingExperiment.run(config));
+        } catch (IllegalArgumentException invalid) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, invalid.getMessage());
+        }
+    }
+
+    private static String mode(String value) {
+        if (value == null || !Set.of("local", "deepseek", "rules").contains(value)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请选择分析方式");
         }
-        return analysis.analyze(id, username, input.mode());
+        return value;
     }
 
     @ExceptionHandler(ResponseStatusException.class)
